@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在线刷题与试卷练习系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          题
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">GitHub 刷题助手</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">支持单选 · 多选 · 填空 · 看图判断</p>
+        </div>
+      </div>
+
+      <!-- 试卷选择与操作 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <select id="paperSelect" class="bg-slate-100 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2 max-w-[150px] sm:max-w-[240px] truncate font-medium">
+        </select>
+
+        <!-- 模式切换 -->
+        <div class="hidden md:flex bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-medium">
+          <button id="modePracticeBtn" onclick="setMode('practice')" class="px-3 py-1.5 rounded-md bg-white text-indigo-600 shadow-sm transition">练习模式</button>
+          <button id="modeExamBtn" onclick="setMode('exam')" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">考试模式</button>
+        </div>
+
+        <button onclick="openModal('importModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>题库/导入</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 云端题库同步提示条 -->
+    <div id="cloudBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs sm:text-sm text-amber-800">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="cloudBannerText">检测到仓库根目录存在 questions.json 云端题库，是否同步合并？</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="syncCloudPapers()" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-xs font-medium transition">立即合并</button>
+          <button onclick="document.getElementById('cloudBanner').classList.add('hidden')" class="text-amber-600 hover:text-amber-900 px-1.5 py-1 text-xs">忽略</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 移动端模式切换与状态栏 -->
+  <div class="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs">
+    <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 font-medium">
+      <button id="mobilePracticeBtn" onclick="setMode('practice')" class="px-2.5 py-1 rounded bg-white text-indigo-600 shadow-sm">练习模式</button>
+      <button id="mobileExamBtn" onclick="setMode('exam')" class="px-2.5 py-1 rounded text-slate-600">考试模式</button>
+    </div>
+    <div id="mobileStats" class="text-slate-600 font-medium">进度: 0/0</div>
+  </div>
+
+  <!-- 主体内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    
+    <!-- 左侧/主答题区 -->
+    <section class="lg:col-span-8 space-y-4">
+      <!-- 试卷信息与快捷操作栏 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="paperTitle" class="font-bold text-slate-900 text-base sm:text-lg">默认示例试卷</h2>
+          <p id="paperDesc" class="text-xs text-slate-500 mt-0.5">包含单选、多选、填空与看图判断题示例</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="filterWrongBtn" onclick="toggleWrongOnly()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+            仅看错题
+          </button>
+          <button onclick="resetCurrentPaper()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition">
+            清空重做
+          </button>
+        </div>
+      </div>
+
+      <!-- 考试交卷结果横幅 -->
+      <div id="examResultBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-sm font-bold text-indigo-900">考试已交卷批改完成</div>
+          <div id="examScoreDetail" class="text-xs text-indigo-700 mt-1">得分：0 / 100 分</div>
+        </div>
+        <button onclick="setMode('practice')" class="bg-indigo-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg hover:bg-indigo-700 transition">
+          切回练习模式逐题复盘
+        </button>
+      </div>
+
+      <!-- 题目卡片容器 -->
+      <div id="questionCard" class="bg-white rounded-xl border border-slate-200 p-5 sm:p-7 shadow-sm fade-in min-h-[340px] flex flex-col justify-between">
+        <!-- 动态渲染内容 -->
+      </div>
+
+      <!-- 底部翻页导航 -->
+      <div class="flex items-center justify-between pt-2">
+        <button id="prevBtn" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+          ← 上一题
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button id="submitExamBtn" onclick="submitExam()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+            提交试卷并批改
+          </button>
+        </div>
+
+        <button id="nextBtn" onclick="nextQuestion()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+          下一题 →
+        </button>
+      </div>
+    </section>
+
+    <!-- 右侧答题卡与统计面板 -->
+    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-22">
+      <!-- 统计概览 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-slate-800 text-sm">答题统计</h3>
+          <span id="modeBadge" class="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-600 font-medium">练习模式</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+            <div id="statDone" class="text-lg font-bold text-slate-800">0/0</div>
+            <div class="text-xs text-slate-500">已答</div>
+          </div>
+          <div class="bg-emerald-50 rounded-lg p-2.5 border border-emerald-100">
+            <div id="statCorrect" class="text-lg font-bold text-emerald-600">0</div>
+            <div class="text-xs text-emerald-700">答对</div>
+          </div>
+          <div class="bg-rose-50 rounded-lg p-2.5 border border-rose-100">
+            <div id="statWrong" class="text-lg font-bold text-rose-600">0</div>
+            <div class="text-xs text-rose-700">答错</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 答题卡网格 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-slate-800 text-sm">答题卡</h3>
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></i>对</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></i>错</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></i>已填</span>
+          </div>
+        </div>
+        <div id="answerSheetGrid" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-6 gap-2 max-h-[320px] overflow-y-auto p-0.5">
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 题库管理与导入弹窗 -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">题库管理与试卷导入</h3>
+        <button onclick="closeModal('importModal')" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 弹窗标签页 -->
+      <div class="flex border-b border-slate-200 px-6 bg-slate-50 text-sm font-medium">
+        <button onclick="switchTab('tabImport')" id="btnTabImport" class="py-3 px-4 border-b-2 border-indigo-600 text-indigo-600">导入 JSON 试卷</button>
+        <button onclick="switchTab('tabManage')" id="btnTabManage" class="py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">已存试卷管理</button>
+        <button onclick="switchTab('tabAi')" id="btnTabAi" class="py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">AI 转换提示词 & 模板</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Tab 1: 导入 -->
+        <div id="tabImport" class="space-y-4">
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-indigo-400 transition bg-slate-50">
+            <input type="file" id="jsonFileInput" accept=".json" class="hidden" onchange="handleFileUpload(event)" />
+            <label for="jsonFileInput" class="cursor-pointer flex flex-col items-center">
+              <svg class="w-8 h-8 text-indigo-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              <span class="text-sm font-medium text-indigo-600">点击选择本地 .json 试卷文件上传</span>
+              <span class="text-xs text-slate-400 mt-1">支持单份试卷对象或试卷数组格式</span>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">或直接粘贴 JSON 试卷内容：</label>
+            <textarea id="jsonPasteInput" rows="7" placeholder='在此粘贴 JSON 内容，例如：{"title": "计算机网络测试", "questions": [...]}' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <button onclick="importFromTextarea()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+              确认导入试卷
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: 管理 -->
+        <div id="tabManage" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="text-xs text-slate-600">
+              导出所有题库为 <code class="bg-slate-200 px-1 rounded">questions.json</code> 放入 GitHub 仓库同级目录，可实现多端自动同步。
+            </div>
+            <button onclick="exportAllPapers()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-lg shrink-0 transition">
+              导出全部题库 (.json)
+            </button>
+          </div>
+          <div id="paperManageList" class="space-y-2"></div>
+        </div>
+
+        <!-- Tab 3: AI 提示词与模板 -->
+        <div id="tabAi" class="hidden space-y-4">
+          <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-900">一键复制 AI 制卷提示词（发给任意大模型即可转换 Word/PDF 试卷）</span>
+              <button onclick="copyAiPrompt()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition">
+                复制提示词
+              </button>
+            </div>
+            <pre id="aiPromptText" class="text-xs text-slate-700 bg-white p-3 rounded-lg border border-indigo-100 whitespace-pre-wrap font-mono leading-relaxed select-all">请将我提供的试卷内容整理为严格的 JSON 格式，不要输出多余解释或 Markdown 标记以外的废话。字段规范如下：
+{
+  "id": "paper_唯一英文标识",
+  "title": "试卷名称",
+  "description": "试卷简介",
+  "questions": [
+    {
+      "id": 1,
+      "type": "single",
+      "question": "单选题题干",
+      "image": "可选，图片URL或相对路径如 images/q1.png，无图留空字符串",
+      "options": ["选项A内容", "选项B内容", "选项C内容", "选项D内容"],
+      "answer": "A",
+      "explanation": "答案解析"
+    },
+    {
+      "id": 2,
+      "type": "multiple",
+      "question": "多选题题干",
+      "image": "",
+      "options": ["选项A", "选项B", "选项C", "选项D"],
+      "answer": ["A", "C"],
+      "explanation": "答案解析"
+    },
+    {
+      "id": 3,
+      "type": "fill",
+      "question": "填空题题干，用 ___ 表示空格",
+      "image": "",
+      "answer": ["第一空标准答案", "第二空标准答案"],
+      "explanation": "多空按顺序填数组，单空填单元素数组；同义答案可用 | 分隔，如 3.14|π"
+    },
+    {
+      "id": 4,
+      "type": "judge",
+      "question": "看图判断题或普通判断题题干",
+      "image": "images/sign.png",
+      "answer": true,
+      "explanation": "answer 填 true（正确）或 false（错误）"
+    }
+  ]
+}</pre>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-xs text-slate-500">也可以下载标准示例 JSON 文件到本地修改：</span>
+            <button onclick="downloadTemplateJson()" class="border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-3.5 py-2 rounded-lg transition">
+              下载示例模板 template.json
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图片放大预览灯箱 -->
+  <div id="lightboxModal" onclick="closeModal('lightboxModal')" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 cursor-zoom-out">
+    <img id="lightboxImg" src="" alt="放大预览" class="max-w-full max-h-[90vh] rounded-lg shadow-2xl object-contain" />
+  </div>
+
+  <script>
+    // 内置示例SVG图片（无需外链即可演示看图判断题）
+    const DEMO_SVG_1 = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+        <rect width="320" height="180" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="160" cy="90" r="56" fill="#ffffff" stroke="#ef4444" stroke-width="12"/>
+        <line x1="120" y1="50" x2="200" y2="130" stroke="#ef4444" stroke-width="12"/>
+        <text x="160" y="168" font-family="sans-serif" font-size="13" fill="#475569" text-anchor="middle">示意图：红色圆圈斜杠交通标志</text>
+      </svg>
+    `);
+
+    const DEMO_SVG_2 = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180">
+        <rect width="360" height="180" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <polygon points="180,25 90,145 270,145" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
+        <rect x="180" y="130" width="15" height="15" fill="none" stroke="#4f46e5" stroke-width="2"/>
+        <line x1="180" y1="25" x2="180" y2="145" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4"/>
+        <text x="180" y="168" font-family="sans-serif" font-size="13" fill="#334155" text-anchor="middle">底边长 10cm，高 6cm 的三角形</text>
+      </svg>
+    `);
+
+    // 默认演示题库
+    const DEFAULT_PAPER = {
+      id: "demo_paper_01",
+      title: "综合题型演示试卷（含看图判断/填空/选择）",
+      description: "内置演示试卷，包含单选题、多选题、多空填空题以及看图判断题。",
+      questions: [
+        {
+          id: 1,
+          type: "judge",
+          question: "【看图判断题】如图所示，该标志表示“禁止通行”或“禁止驶入”类禁令标志，而非“注意危险”警告标志。",
+          image: DEMO_SVG_1,
+          answer: true,
+          explanation: "红圈加斜杠属于禁令标志特征（如禁止通行/禁止驶入）；警告标志通常为黄底黑边等边三角形。"
+        },
+        {
+          id: 2,
+          type: "single",
+          question: "在 GitHub Pages 上部署纯前端静态刷题网页时，下列哪一项是最推荐的入口文件名？",
+          image: "",
+          options: [
+            "index.html",
+            "main.py",
+            "server.php",
+            "app.exe"
+          ],
+          answer: "A",
+          explanation: "GitHub Pages 默认将仓库根目录或 docs 目录下的 index.html 作为网站首页入口。"
+        },
+        {
+          id: 3,
+          type: "fill",
+          question: "请完成填空：HTTP 协议默认使用 ___ 端口，而加密的 HTTPS 协议默认使用 ___ 端口。",
+          image: "",
+          answer: ["80", "443"],
+          explanation: "HTTP 默认端口为 80，HTTPS 默认端口为 443。"
+        },
+        {
+          id: 4,
+          type: "judge",
+          question: "【看图判断题】根据图中标注尺寸，该三角形的面积为 60 平方厘米。",
+          image: DEMO_SVG_2,
+          answer: false,
+          explanation: "三角形面积公式为 底 × 高 ÷ 2 = 10 × 6 ÷ 2 = 30 平方厘米，而不是 60 平方厘米。"
+        },
+        {
+          id: 5,
+          type: "multiple",
+          question: "以下哪些题型已经被本刷题系统原生支持？（多选）",
+          image: "",
+          options: [
+            "单选题（Single Choice）",
+            "多选题（Multiple Choice）",
+            "填空题（Fill in the Blank）",
+            "看图判断题（Image True/False）"
+          ],
+          answer: ["A", "B", "C", "D"],
+          explanation: "本系统完整支持单选、多选、单空/多空填空题以及附带图片展示与放大预览的判断题。"
+        }
+      ]
+    };
+
+    const STORAGE_KEY_PAPERS = "gh_quiz_papers_v1";
+    const STORAGE_KEY_PROGRESS = "gh_quiz_progress_v1";
+    const STORAGE_KEY_ACTIVE_ID = "gh_quiz_active_id_v1";
+
+    let papers = [];
+    let activePaperId = "";
+    let currentIndex = 0;
+    let mode = "practice"; // 'practice' | 'exam'
+    let examSubmitted = false;
+    let wrongOnly = false;
+    let progressMap = {}; // { [paperId]: { [qId]: { userAnswer, isChecked } } }
+    let pendingCloudPapers = null;
+
+    // 初始化
+    function init() {
+      const savedPapers = localStorage.getItem(STORAGE_KEY_PAPERS);
+      if (savedPapers) {
+        try {
+          papers = JSON.parse(savedPapers);
+        } catch (e) {
+          papers = [DEFAULT_PAPER];
+        }
+      }
+      if (!Array.isArray(papers) || papers.length === 0) {
+        papers = [DEFAULT_PAPER];
+      }
+
+      const savedProgress = localStorage.getItem(STORAGE_KEY_PROGRESS);
+      if (savedProgress) {
+        try {
+          progressMap = JSON.parse(savedProgress);
+        } catch (e) {
+          progressMap = {};
+        }
+      }
+
+      const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE_ID);
+      activePaperId = papers.some(p => p.id === savedActive) ? savedActive : papers[0].id;
+
+      renderPaperSelect();
+      renderAll();
+      checkCloudQuestionsJson();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_PAPERS, JSON.stringify(papers));
+      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
+      localStorage.setItem(STORAGE_KEY_ACTIVE_ID, activePaperId);
+    }
+
+    function getActivePaper() {
+      return papers.find(p => p.id === activePaperId) || papers[0];
+    }
+
+    function getPaperProgress(paperId) {
+      if (!progressMap[paperId]) progressMap[paperId] = {};
+      return progressMap[paperId];
+    }
+
+    // 探测同级目录 questions.json
+    async function checkCloudQuestionsJson() {
+      try {
+        const res = await fetch("./questions.json?t=" + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.questions ? [data] : []);
+        if (list.length > 0) {
+          pendingCloudPapers = list;
+          document.getElementById("cloudBannerText").textContent =
+            `检测到仓库同级目录存在云端题库 questions.json（共 ${list.length} 套试卷），是否同步合并？`;
+          document.getElementById("cloudBanner").classList.remove("hidden");
+        }
+      } catch (e) {
+        // 本地 file:// 打开或无 questions.json 时静默忽略
+      }
+    }
+
+    function syncCloudPapers() {
+      if (!pendingCloudPapers) return;
+      mergePapers(pendingCloudPapers);
+      document.getElementById("cloudBanner").classList.add("hidden");
+      alert(`成功同步 ${pendingCloudPapers.length} 套云端试卷！`);
+    }
+
+    function mergePapers(incomingList) {
+      incomingList.forEach((item, idx) => {
+        if (!item || !Array.isArray(item.questions)) return;
+        const id = item.id || ("paper_" + Date.now() + "_" + idx);
+        const normalized = {
+          id,
+          title: item.title || `未命名试卷 ${idx + 1}`,
+          description: item.description || `共 ${item.questions.length} 道题目`,
+          questions: item.questions.map((q, qIdx) => ({
+            ...q,
+            id: q.id !== undefined ? q.id : (qIdx + 1)
+          }))
+        };
+        const existIndex = papers.findIndex(p => p.id === id);
+        if (existIndex >= 0) {
+          papers[existIndex] = normalized;
+        } else {
+          papers.push(normalized);
+        }
+        activePaperId = id;
+      });
+      currentIndex = 0;
+      examSubmitted = false;
+      wrongOnly = false;
+      saveState();
+      renderPaperSelect();
+      renderAll();
+    }
+
+    // 渲染试卷下拉框
+    function renderPaperSelect() {
+      const select = document.getElementById("paperSelect");
+      select.innerHTML = papers.map(p =>
+        `<option value="${escapeHtml(p.id)}" ${p.id === activePaperId ? "selected" : ""}>${escapeHtml(p.title)}</option>`
+      ).join("");
+      select.onchange = (e) => {
+        activePaperId = e.target.value;
+        currentIndex = 0;
+        examSubmitted = false;
+        wrongOnly = false;
+        saveState();
+        renderAll();
+      };
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      if (mode === "exam") {
+        examSubmitted = false;
+      }
+      const isPractice = mode === "practice";
+      document.getElementById("modePracticeBtn").className = isPractice
+        ? "px-3 py-1.5 rounded-md bg-white text-indigo-600 shadow-sm transition"
+        : "px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition";
+      document.getElementById("modeExamBtn").className = !isPractice
+        ? "px-3 py-1.5 rounded-md bg-white text-indigo-600 shadow-sm transition"
+        : "px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition";
+
+      document.getElementById("mobilePracticeBtn").className = isPractice
+        ? "px-2.5 py-1 rounded bg-white text-indigo-600 shadow-sm"
+        : "px-2.5 py-1 rounded text-slate-600";
+      document.getElementById("mobileExamBtn").className = !isPractice
+        ? "px-2.5 py-1 rounded bg-white text-indigo-600 shadow-sm"
+        : "px-2.5 py-1 rounded text-slate-600";
+
+      document.getElementById("modeBadge").textContent = isPractice ? "练习模式" : "考试模式";
+      renderAll();
+    }
+
+    function toggleWrongOnly() {
+      wrongOnly = !wrongOnly;
+      const btn = document.getElementById("filterWrongBtn");
+      btn.className = wrongOnly
+        ? "text-xs font-medium px-3 py-1.5 rounded-lg bg-rose-600 text-white transition"
+        : "text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition";
+      currentIndex = 0;
+      renderAll();
+    }
+
+    function getFilteredQuestions() {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      if (!wrongOnly) return paper.questions;
+      return paper.questions.filter(q => {
+        const rec = prog[q.id];
+        return rec && rec.isChecked && !evaluateAnswer(q, rec.userAnswer);
+      });
+    }
+
+    // 判分核心逻辑
+    function evaluateAnswer(q, userAns) {
+      if (userAns === undefined || userAns === null || userAns === "") return false;
+      if (q.type === "single") {
+        return String(userAns).trim().toUpperCase() === String(q.answer).trim().toUpperCase();
+      }
+      if (q.type === "judge") {
+        return Boolean(userAns) === Boolean(q.answer);
+      }
+      if (q.type === "multiple") {
+        if (!Array.isArray(userAns) || !Array.isArray(q.answer)) return false;
+        const a = [...new Set(userAns.map(x => String(x).trim().toUpperCase()))].sort();
+        const b = [...new Set(q.answer.map(x => String(x).trim().toUpperCase()))].sort();
+        return a.length === b.length && a.every((v, i) => v === b[i]);
+      }
+      if (q.type === "fill") {
+        const expectedList = Array.isArray(q.answer) ? q.answer : [q.answer];
+        const userList = Array.isArray(userAns) ? userAns : [userAns];
+        if (userList.length < expectedList.length) return false;
+        return expectedList.every((exp, idx) => {
+          const uVal = String(userList[idx] || "").trim().toLowerCase();
+          if (!uVal) return false;
+          const acceptable = String(exp).split("|").map(s => s.trim().toLowerCase());
+          return acceptable.includes(uVal);
+        });
+      }
+      return false;
+    }
+
+    function hasUserAnswered(q, userAns) {
+      if (userAns === undefined || userAns === null) return false;
+      if (q.type === "single") return String(userAns).trim() !== "";
+      if (q.type === "judge") return typeof userAns === "boolean";
+      if (q.type === "multiple") return Array.isArray(userAns) && userAns.length > 0;
+      if (q.type === "fill") {
+        return Array.isArray(userAns) && userAns.some(v => String(v || "").trim() !== "");
+      }
+      return false;
+    }
+
+    function renderAll() {
+      const paper = getActivePaper();
+      document.getElementById("paperTitle").textContent = paper.title;
+      document.getElementById("paperDesc").textContent = paper.description || "";
+
+      const list = getFilteredQuestions();
+      if (currentIndex >= list.length) currentIndex = Math.max(0, list.length - 1);
+
+      renderStatsAndSheet();
+      renderQuestionCard(list);
+      updateNavButtons(list);
+    }
+
+    function renderStatsAndSheet() {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      const total = paper.questions.length;
+      let done = 0, correct = 0, wrong = 0;
+
+      const sheetHtml = paper.questions.map((q, idx) => {
+        const rec = prog[q.id];
+        const answered = rec && hasUserAnswered(q, rec.userAnswer);
+        const showJudge = mode === "practice" ? (rec && rec.isChecked) : examSubmitted;
+
+        if (answered) done++;
+        let btnClass = "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+
+        if (showJudge && answered) {
+          const ok = evaluateAnswer(q, rec.userAnswer);
+          if (ok) {
+            correct++;
+            btnClass = "bg-emerald-500 text-white border-emerald-600";
+          } else {
+            wrong++;
+            btnClass = "bg-rose-500 text-white border-rose-600";
+          }
+        } else if (showJudge && !answered && examSubmitted) {
+          wrong++;
+          btnClass = "bg-rose-500 text-white border-rose-600";
+        } else if (answered) {
+          btnClass = "bg-indigo-500 text-white border-indigo-600";
+        }
+
+        const activeList = getFilteredQuestions();
+        const currentQ = activeList[currentIndex];
+        const isCurrent = currentQ && currentQ.id === q.id;
+        const ring = isCurrent ? "ring-2 ring-offset-1 ring-slate-900 font-bold" : "";
+
+        return `<button onclick="jumpToQuestionId(${q.id})" class="h-9 rounded-lg border text-xs transition flex items-center justify-center ${btnClass} ${ring}">${idx + 1}</button>`;
+      }).join("");
+
+      document.getElementById("answerSheetGrid").innerHTML = sheetHtml;
+      document.getElementById("statDone").textContent = `${done}/${total}`;
+      document.getElementById("statCorrect").textContent = correct;
+      document.getElementById("statWrong").textContent = wrong;
+      document.getElementById("mobileStats").textContent = `进度: ${done}/${total} · 对 ${correct}`;
+    }
+
+    function jumpToQuestionId(qId) {
+      if (wrongOnly) {
+        wrongOnly = false;
+        document.getElementById("filterWrongBtn").className =
+          "text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition";
+      }
+      const paper = getActivePaper();
+      const idx = paper.questions.findIndex(q => q.id === qId);
+      if (idx >= 0) {
+        currentIndex = idx;
+        renderAll();
+      }
+    }
+
+    function renderQuestionCard(list) {
+      const card = document.getElementById("questionCard");
+      if (list.length === 0) {
+        card.innerHTML = `
+          <div class="my-auto text-center py-12 space-y-3">
+            <div class="text-slate-400 text-sm">${wrongOnly ? "太棒了！当前试卷暂无错题记录。" : "当前试卷暂无题目，请导入题库。"}</div>
+            ${wrongOnly ? `<button onclick="toggleWrongOnly()" class="text-xs bg-indigo-600 text-white px-4 py-2 rounded-lg">返回全部题目</button>` : ""}
+          </div>`;
+        return;
+      }
+
+      const paper = getActivePaper();
+      const q = list[currentIndex];
+      const globalIdx = paper.questions.findIndex(item => item.id === q.id) + 1;
+      const prog = getPaperProgress(paper.id);
+      const rec = prog[q.id] || {};
+      const showResult = mode === "practice" ? Boolean(rec.isChecked) : examSubmitted;
+      const isCorrect = showResult && evaluateAnswer(q, rec.userAnswer);
+
+      const typeLabels = {
+        single: { text: "单选题", color: "bg-blue-50 text-blue-700 border-blue-200" },
+        multiple: { text: "多选题", color: "bg-purple-50 text-purple-700 border-purple-200" },
+        fill: { text: "填空题", color: "bg-amber-50 text-amber-700 border-amber-200" },
+        judge: { text: q.image ? "看图判断题" : "判断题", color: "bg-teal-50 text-teal-700 border-teal-200" }
+      };
+      const badge = typeLabels[q.type] || { text: "题目", color: "bg-slate-100 text-slate-700" };
+
+      // 图片区域
+      const imageHtml = q.image ? `
+        <div class="my-4 bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center">
+          <img src="${escapeHtml(q.image)}" alt="题目配图" onclick="openLightbox('${escapeHtml(q.image)}')"
+               class="max-h-64 rounded-lg object-contain cursor-zoom-in hover:opacity-95 transition" />
+          <span class="text-[11px] text-slate-400 mt-1.5">点击图片可放大查看细节</span>
+        </div>` : "";
+
+      // 交互作答区
+      let inputAreaHtml = "";
+      if (q.type === "single") {
+        const letters = ["A", "B", "C", "D", "E", "F"];
+        inputAreaHtml = `<div class="space-y-2.5 mt-4">` + (q.options || []).map((opt, idx) => {
+          const letter = letters[idx] || String(idx + 1);
+          const selected = rec.userAnswer === letter;
+          const isRightOpt = String(q.answer).toUpperCase() === letter;
+          let style = "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40";
+          if (showResult) {
+            if (isRightOpt) style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-medium";
+            else if (selected && !isRightOpt) style = "border-rose-500 bg-rose-50 text-rose-900";
+            else style = "border-slate-200 opacity-65";
+          } else if (selected) {
+            style = "border-indigo-600 bg-indigo-50 text-indigo-900 font-medium";
+          }
+
+          return `
+            <button onclick="selectSingle(${q.id}, '${letter}')" ${showResult ? "disabled" : ""}
+              class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${style}">
+              <span class="w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${selected || (showResult && isRightOpt) ? "border-current" : "border-slate-300 text-slate-500"}">${letter}</span>
+              <span class="text-sm leading-relaxed">${escapeHtml(opt)}</span>
+            </button>`;
+        }).join("") + `</div>`;
+      } else if (q.type === "multiple") {
+        const letters = ["A", "B", "C", "D", "E", "F"];
+        const userArr = Array.isArray(rec.userAnswer) ? rec.userAnswer : [];
+        const rightArr = Array.isArray(q.answer) ? q.answer.map(x => String(x).toUpperCase()) : [];
+
+        inputAreaHtml = `<div class="space-y-2.5 mt-4">` + (q.options || []).map((opt, idx) => {
+          const letter = letters[idx] || String(idx + 1);
+          const selected = userArr.includes(letter);
+          const isRightOpt = rightArr.includes(letter);
+          let style = "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40";
+          if (showResult) {
+            if (isRightOpt) style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-medium";
+            else if (selected && !isRightOpt) style = "border-rose-500 bg-rose-50 text-rose-900";
+            else style = "border-slate-200 opacity-65";
+          } else if (selected) {
+            style = "border-indigo-600 bg-indigo-50 text-indigo-900 font-medium";
+          }
+
+          return `
+            <button onclick="toggleMultiple(${q.id}, '${letter}')" ${showResult ? "disabled" : ""}
+              class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${style}">
+              <span class="w-6 h-6 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${selected || (showResult && isRightOpt) ? "border-current" : "border-slate-300 text-slate-500"}">${letter}</span>
+              <span class="text-sm leading-relaxed">${escapeHtml(opt)}</span>
+            </button>`;
+        }).join("") + `</div>`;
+
+        if (!showResult && mode === "practice") {
+          inputAreaHtml += `
+            <div class="mt-4">
+              <button onclick="confirmPracticeAnswer(${q.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-xs">
+                确认提交本题
+              </button>
+            </div>`;
+        }
+      } else if (q.type === "judge") {
+        const choices = [
+          { val: true, label: "正确 (√)" },
+          { val: false, label: "错误 (×)" }
+        ];
+        inputAreaHtml = `<div class="grid grid-cols-2 gap-3 mt-5">` + choices.map(ch => {
+          const selected = rec.userAnswer === ch.val;
+          const isRight = Boolean(q.answer) === ch.val;
+          let style = "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40";
+          if (showResult) {
+            if (isRight) style = "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold";
+            else if (selected && !isRight) style = "border-rose-500 bg-rose-50 text-rose-800 font-bold";
+            else style = "border-slate-200 opacity-60";
+          } else if (selected) {
+            style = "border-indigo-600 bg-indigo-50 text-indigo-800 font-bold";
+          }
+
+          return `
+            <button onclick="selectJudge(${q.id}, ${ch.val})" ${showResult ? "disabled" : ""}
+              class="p-4 rounded-xl border text-center text-sm sm:text-base transition ${style}">
+              ${ch.label}
+            </button>`;
+        }).join("") + `</div>`;
+      } else if (q.type === "fill") {
+        const expectedList = Array.isArray(q.answer) ? q.answer : [q.answer];
+        const userList = Array.isArray(rec.userAnswer) ? rec.userAnswer : [];
+
+        inputAreaHtml = `<div class="space-y-3 mt-4">` + expectedList.map((_, idx) => {
+          const val = userList[idx] || "";
+          return `
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-bold text-slate-500 shrink-0">第 ${idx + 1} 空：</span>
+              <input type="text" value="${escapeHtml(val)}" ${showResult ? "disabled" : ""}
+                oninput="updateFillInput(${q.id}, ${idx}, this.value)"
+                onkeydown="if(event.key==='Enter' && mode==='practice') confirmPracticeAnswer(${q.id})"
+                placeholder="请输入答案..."
+                class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-100" />
+            </div>`;
+        }).join("") + `</div>`;
+
+        if (!showResult && mode === "practice") {
+          inputAreaHtml += `
+            <div class="mt-4">
+              <button onclick="confirmPracticeAnswer(${q.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-xs">
+                核对填空答案
+              </button>
+            </div>`;
+        }
+      }
+
+      // 解析与标准答案展示区
+      let feedbackHtml = "";
+      if (showResult) {
+        let standardText = "";
+        if (q.type === "single") standardText = q.answer;
+        else if (q.type === "multiple") standardText = (q.answer || []).join("、");
+        else if (q.type === "judge") standardText = q.answer ? "正确 (√)" : "错误 (×)";
+        else if (q.type === "fill") standardText = (Array.isArray(q.answer) ? q.answer : [q.answer]).join(" ； ");
+
+        feedbackHtml = `
+          <div class="mt-6 p-4 rounded-xl border ${isCorrect ? "bg-emerald-50/80 border-emerald-200" : "bg-rose-50/80 border-rose-200"} space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold ${isCorrect ? "text-emerald-700" : "text-rose-700"}">
+                ${isCorrect ? "✓ 回答正确" : "✗ 回答错误"}
+              </span>
+              <span class="text-xs font-bold text-slate-700">标准答案：${escapeHtml(standardText)}</span>
+            </div>
+            ${q.explanation ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1 border-t border-slate-200/60"><span class="font-semibold text-slate-700">解析：</span>${escapeHtml(q.explanation)}</p>` : ""}
+          </div>`;
+      }
+
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md border ${badge.color}">${badge.text}</span>
+              <span class="text-xs text-slate-400 font-medium">第 ${globalIdx} / ${paper.questions.length} 题</span>
+            </div>
+            ${rec.isChecked && mode === "practice" ? `<button onclick="resetSingleQuestion(${q.id})" class="text-xs text-slate-400 hover:text-indigo-600">重做本题</button>` : ""}
+          </div>
+          <h3 class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${escapeHtml(q.question)}</h3>
+          ${imageHtml}
+          ${inputAreaHtml}
+        </div>
+        ${feedbackHtml}
+      `;
+    }
+
+    // 作答交互处理
+    function selectSingle(qId, letter) {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      prog[qId] = {
+        userAnswer: letter,
+        isChecked: mode === "practice"
+      };
+      saveState();
+      renderAll();
+    }
+
+    function selectJudge(qId, val) {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      prog[qId] = {
+        userAnswer: val,
+        isChecked: mode === "practice"
+      };
+      saveState();
+      renderAll();
+    }
+
+    function toggleMultiple(qId, letter) {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      const prev = Array.isArray(prog[qId]?.userAnswer) ? [...prog[qId].userAnswer] : [];
+      const idx = prev.indexOf(letter);
+      if (idx >= 0) prev.splice(idx, 1);
+      else prev.push(letter);
+      prog[qId] = {
+        userAnswer: prev.sort(),
+        isChecked: false
+      };
+      saveState();
+      renderAll();
+    }
+
+    function updateFillInput(qId, blankIdx, value) {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      const prev = Array.isArray(prog[qId]?.userAnswer) ? [...prog[qId].userAnswer] : [];
+      prev[blankIdx] = value;
+      prog[qId] = {
+        userAnswer: prev,
+        isChecked: false
+      };
+      saveState();
+      renderStatsAndSheet();
+    }
+
+    function confirmPracticeAnswer(qId) {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      if (!prog[qId]) prog[qId] = { userAnswer: [] };
+      prog[qId].isChecked = true;
+      saveState();
+      renderAll();
+    }
+
+    function resetSingleQuestion(qId) {
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      delete prog[qId];
+      saveState();
+      renderAll();
+    }
+
+    function resetCurrentPaper() {
+      if (!confirm("确定要清空当前试卷的所有作答记录吗？")) return;
+      const paper = getActivePaper();
+      progressMap[paper.id] = {};
+      examSubmitted = false;
+      currentIndex = 0;
+      saveState();
+      renderAll();
+    }
+
+    function submitExam() {
+      if (!confirm("确定要交卷并查看最终成绩吗？")) return;
+      examSubmitted = true;
+      const paper = getActivePaper();
+      const prog = getPaperProgress(paper.id);
+      let correctCount = 0;
+      paper.questions.forEach(q => {
+        if (!prog[q.id]) prog[q.id] = { userAnswer: null };
+        prog[q.id].isChecked = true;
+        if (evaluateAnswer(q, prog[q.id].userAnswer)) correctCount++;
+      });
+      const score = Math.round((correctCount / Math.max(1, paper.questions.length)) * 100);
+      document.getElementById("examScoreDetail").textContent =
+        `共 ${paper.questions.length} 题，答对 ${correctCount} 题，折合百分制得分：${score} 分`;
+      saveState();
+      renderAll();
+    }
+
+    function updateNavButtons(list) {
+      document.getElementById("prevBtn").disabled = currentIndex <= 0;
+      document.getElementById("nextBtn").disabled = currentIndex >= list.length - 1;
+
+      const submitBtn = document.getElementById("submitExamBtn");
+      const resultBanner = document.getElementById("examResultBanner");
+
+      if (mode === "exam" && !examSubmitted) {
+        submitBtn.classList.remove("hidden");
+      } else {
+        submitBtn.classList.add("hidden");
+      }
+
+      if (mode === "exam" && examSubmitted) {
+        resultBanner.classList.remove("hidden");
+      } else {
+        resultBanner.classList.add("hidden");
+      }
+    }
+
+    function prevQuestion() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderAll();
+      }
+    }
+
+    function nextQuestion() {
+      const list = getFilteredQuestions();
+      if (currentIndex < list.length - 1) {
+        currentIndex++;
+        renderAll();
+      }
+    }
+
+    // 弹窗与题库导入管理
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+      if (id === "importModal") renderManageList();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function openLightbox(src) {
+      document.getElementById("lightboxImg").src = src;
+      openModal("lightboxModal");
+    }
+
+    function switchTab(tabId) {
+      ["tabImport", "tabManage", "tabAi"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== tabId);
+      });
+      const map = { tabImport: "btnTabImport", tabManage: "btnTabManage", tabAi: "btnTabAi" };
+      Object.entries(map).forEach(([tId, btnId]) => {
+        document.getElementById(btnId).className = tId === tabId
+          ? "py-3 px-4 border-b-2 border-indigo-600 text-indigo-600"
+          : "py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900";
+      });
+      if (tabId === "tabManage") renderManageList();
+    }
+
+    function parseAndImportJson(rawText) {
+      try {
+        // 清理可能存在的 markdown 代码块包裹
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+        const data = JSON.parse(cleaned);
+        const list = Array.isArray(data) ? data : (data.questions ? [data] : []);
+        if (list.length === 0) {
+          alert("未检测到有效的 questions 题目数组，请检查 JSON 格式。");
+          return;
+        }
+        mergePapers(list);
+        closeModal("importModal");
+        alert(`成功导入 ${list.length} 套试卷！`);
+      } catch (e) {
+        alert("JSON 解析失败，请检查格式是否正确：
+" + e.message);
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        parseAndImportJson(e.target.result);
+        event.target.value = "";
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function importFromTextarea() {
+      const text = document.getElementById("jsonPasteInput").value;
+      if (!text.trim()) {
+        alert("请先粘贴 JSON 内容。");
+        return;
+      }
+      parseAndImportJson(text);
+      document.getElementById("jsonPasteInput").value = "";
+    }
+
+    function renderManageList() {
+      const container = document.getElementById("paperManageList");
+      container.innerHTML = papers.map(p => `
+        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white">
+          <div class="min-w-0 pr-3">
+            <div class="font-semibold text-sm text-slate-800 truncate">${escapeHtml(p.title)}</div>
+            <div class="text-xs text-slate-400">共 ${p.questions.length} 题 · ID: ${escapeHtml(p.id)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="renamePaper('${escapeHtml(p.id)}')" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">重命名</button>
+            ${papers.length > 1 ? `<button onclick="deletePaper('${escapeHtml(p.id)}')" class="text-xs px-2.5 py-1.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50">删除</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renamePaper(id) {
+      const p = papers.find(item => item.id === id);
+      if (!p) return;
+      const newName = prompt("请输入新的试卷名称：", p.title);
+      if (newName && newName.trim()) {
+        p.title = newName.trim();
+        saveState();
+        renderPaperSelect();
+        renderManageList();
+        renderAll();
+      }
+    }
+
+    function deletePaper(id) {
+      if (!confirm("确定删除该试卷及其做题记录吗？")) return;
+      papers = papers.filter(p => p.id !== id);
+      delete progressMap[id];
+      if (activePaperId === id) activePaperId = papers[0].id;
+      saveState();
+      renderPaperSelect();
+      renderManageList();
+      renderAll();
+    }
+
+    function exportAllPapers() {
+      const blob = new Blob([JSON.stringify(papers, null, 2)], { type: "application/json;charset=utf-8" });
+      triggerDownload(blob, "questions.json");
+    }
+
+    function downloadTemplateJson() {
+      const blob = new Blob([JSON.stringify(DEFAULT_PAPER, null, 2)], { type: "application/json;charset=utf-8" });
+      triggerDownload(blob, "template.json");
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function copyAiPrompt() {
+      const text = document.getElementById("aiPromptText").textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        alert("AI 转换提示词已复制到剪贴板！");
+      });
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // 键盘左右方向键快捷切题
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowLeft") prevQuestion();
+      if (e.key === "ArrowRight") nextQuestion();
+    });
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sample_exam_2026",
+    "title": "示例导入试卷（单选+多选+填空+看图判断）",
+    "description": "您可以直接修改此文件并在网页右上角导入，或重命名为 questions.json 放入 GitHub 仓库根目录。",
+    "questions": [
+      {
+        "id": 1,
+        "type": "single",
+        "question": "单选题示例：下列哪个协议用于在互联网上安全传输网页数据？",
+        "image": "",
+        "options": [
+          "FTP",
+          "HTTPS",
+          "SMTP",
+          "Telnet"
+        ],
+        "answer": "B",
+        "explanation": "HTTPS 在 HTTP 基础上加入了 SSL/TLS 加密层，用于安全传输网页数据。"
+      },
+      {
+        "id": 2,
+        "type": "multiple",
+        "question": "多选题示例：以下属于前端三大基础技术的是哪些？",
+        "image": "",
+        "options": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "MySQL"
+        ],
+        "answer": [
+          "A",
+          "B",
+          "C"
+        ],
+        "explanation": "HTML、CSS、JavaScript 是 Web 前端开发的三大基础技术，MySQL 属于关系型数据库。"
+      },
+      {
+        "id": 3,
+        "type": "fill",
+        "question": "填空题示例：在 Git 中，用于将本地提交推送到远程仓库的命令是 git ___，拉取远程更新的命令是 git ___。",
+        "image": "",
+        "answer": [
+          "push",
+          "pull"
+        ],
+        "explanation": "git push 用于推送本地分支更新，git pull 用于拉取并合并远程更新。"
+      },
+      {
+        "id": 4,
+        "type": "judge",
+        "question": "看图判断题示例：如果题干配有图片（image 字段填入图片相对路径如 images/q4.png 或网络链接），该题型支持点击图片放大查看并判断对错。",
+        "image": "images/demo.png",
+        "answer": true,
+        "explanation": "把图片放进仓库的 images/ 文件夹并在 JSON 的 image 字段填写相对路径即可正常显示。"
+      }
+    ]
+  }
+]
