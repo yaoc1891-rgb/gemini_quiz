@@ -2,10 +2,25 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>在线刷题与试卷练习系统</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* 消除 iOS Safari 点击延迟与灰色高亮，确保所有按钮可靠响应触摸 */
+    html, body {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(79, 70, 229, 0.12);
+    }
+    button, select, input, textarea, label, [role="button"] {
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    /* iOS Safari 防止聚焦输入框时自动放大页面 */
+    input, textarea, select {
+      font-size: 16px !important;
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
@@ -18,8 +33,8 @@
 
   <!-- 顶部导航栏 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
           题
         </div>
@@ -30,18 +45,18 @@
       </div>
 
       <!-- 试卷选择与操作 -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <select id="paperSelect" class="bg-slate-100 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2 max-w-[150px] sm:max-w-[240px] truncate font-medium">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <select id="paperSelect" aria-label="选择试卷" class="bg-slate-100 border border-slate-300 text-slate-800 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2 max-w-[130px] sm:max-w-[240px] truncate font-medium">
         </select>
 
-        <!-- 模式切换 -->
+        <!-- 桌面端模式切换 -->
         <div class="hidden md:flex bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-medium">
-          <button id="modePracticeBtn" onclick="setMode('practice')" class="px-3 py-1.5 rounded-md bg-white text-indigo-600 shadow-sm transition">练习模式</button>
-          <button id="modeExamBtn" onclick="setMode('exam')" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">考试模式</button>
+          <button type="button" id="modePracticeBtn" onclick="setMode('practice')" class="px-3 py-1.5 rounded-md bg-white text-indigo-600 shadow-sm transition">练习模式</button>
+          <button type="button" id="modeExamBtn" onclick="setMode('exam')" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">考试模式</button>
         </div>
 
-        <button onclick="openModal('importModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <button type="button" onclick="openModal('importModal')" class="bg-indigo-600 active:bg-indigo-800 hover:bg-indigo-700 text-white text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5 shrink-0">
+          <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
           <span>题库/导入</span>
         </button>
       </div>
@@ -55,8 +70,8 @@
           <span id="cloudBannerText">检测到仓库根目录存在 questions.json 云端题库，是否同步合并？</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button onclick="syncCloudPapers()" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-xs font-medium transition">立即合并</button>
-          <button onclick="document.getElementById('cloudBanner').classList.add('hidden')" class="text-amber-600 hover:text-amber-900 px-1.5 py-1 text-xs">忽略</button>
+          <button type="button" onclick="syncCloudPapers()" class="bg-amber-600 active:bg-amber-800 text-white px-3 py-1.5 rounded text-xs font-medium transition">立即合并</button>
+          <button type="button" onclick="document.getElementById('cloudBanner').classList.add('hidden')" class="text-amber-700 px-2 py-1.5 text-xs">忽略</button>
         </div>
       </div>
     </div>
@@ -65,14 +80,14 @@
   <!-- 移动端模式切换与状态栏 -->
   <div class="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs">
     <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 font-medium">
-      <button id="mobilePracticeBtn" onclick="setMode('practice')" class="px-2.5 py-1 rounded bg-white text-indigo-600 shadow-sm">练习模式</button>
-      <button id="mobileExamBtn" onclick="setMode('exam')" class="px-2.5 py-1 rounded text-slate-600">考试模式</button>
+      <button type="button" id="mobilePracticeBtn" onclick="setMode('practice')" class="px-3 py-1.5 rounded bg-white text-indigo-600 shadow-sm">练习模式</button>
+      <button type="button" id="mobileExamBtn" onclick="setMode('exam')" class="px-3 py-1.5 rounded text-slate-600">考试模式</button>
     </div>
     <div id="mobileStats" class="text-slate-600 font-medium">进度: 0/0</div>
   </div>
 
   <!-- 主体内容区 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     
     <!-- 左侧/主答题区 -->
     <section class="lg:col-span-8 space-y-4">
@@ -83,10 +98,10 @@
           <p id="paperDesc" class="text-xs text-slate-500 mt-0.5">包含单选、多选、填空与看图判断题示例</p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="filterWrongBtn" onclick="toggleWrongOnly()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+          <button type="button" id="filterWrongBtn" onclick="toggleWrongOnly()" class="text-xs font-medium px-3 py-2 rounded-lg border border-slate-300 text-slate-700 active:bg-slate-100 transition">
             仅看错题
           </button>
-          <button onclick="resetCurrentPaper()" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition">
+          <button type="button" onclick="resetCurrentPaper()" class="text-xs font-medium px-3 py-2 rounded-lg border border-rose-200 text-rose-600 active:bg-rose-100 transition">
             清空重做
           </button>
         </div>
@@ -98,29 +113,28 @@
           <div class="text-sm font-bold text-indigo-900">考试已交卷批改完成</div>
           <div id="examScoreDetail" class="text-xs text-indigo-700 mt-1">得分：0 / 100 分</div>
         </div>
-        <button onclick="setMode('practice')" class="bg-indigo-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg hover:bg-indigo-700 transition">
+        <button type="button" onclick="setMode('practice')" class="bg-indigo-600 active:bg-indigo-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition">
           切回练习模式逐题复盘
         </button>
       </div>
 
       <!-- 题目卡片容器 -->
-      <div id="questionCard" class="bg-white rounded-xl border border-slate-200 p-5 sm:p-7 shadow-sm fade-in min-h-[340px] flex flex-col justify-between">
-        <!-- 动态渲染内容 -->
+      <div id="questionCard" class="bg-white rounded-xl border border-slate-200 p-5 sm:p-7 shadow-sm fade-in min-h-[320px] flex flex-col justify-between">
       </div>
 
       <!-- 底部翻页导航 -->
-      <div class="flex items-center justify-between pt-2">
-        <button id="prevBtn" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+      <div class="flex items-center justify-between pt-1 pb-2">
+        <button type="button" id="prevBtn" onclick="prevQuestion()" class="px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-medium active:bg-slate-100 disabled:opacity-40 transition shadow-sm">
           ← 上一题
         </button>
 
         <div class="flex items-center gap-2">
-          <button id="submitExamBtn" onclick="submitExam()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+          <button type="button" id="submitExamBtn" onclick="submitExam()" class="hidden px-5 py-3 rounded-xl bg-emerald-600 active:bg-emerald-800 text-white text-sm font-bold shadow-sm transition">
             提交试卷并批改
           </button>
         </div>
 
-        <button id="nextBtn" onclick="nextQuestion()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+        <button type="button" id="nextBtn" onclick="nextQuestion()" class="px-4 py-3 rounded-xl bg-indigo-600 active:bg-indigo-800 text-white text-sm font-medium disabled:opacity-40 transition shadow-sm">
           下一题 →
         </button>
       </div>
@@ -167,41 +181,43 @@
   </main>
 
   <!-- 题库管理与导入弹窗 -->
-  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-bold text-lg text-slate-900">题库管理与试卷导入</h3>
-        <button onclick="closeModal('importModal')" class="text-slate-400 hover:text-slate-600 p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-base sm:text-lg text-slate-900">题库管理与试卷导入</h3>
+        <button type="button" onclick="closeModal('importModal')" class="text-slate-500 active:text-slate-900 p-2 -mr-2">
+          <svg class="w-6 h-6 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
       <!-- 弹窗标签页 -->
-      <div class="flex border-b border-slate-200 px-6 bg-slate-50 text-sm font-medium">
-        <button onclick="switchTab('tabImport')" id="btnTabImport" class="py-3 px-4 border-b-2 border-indigo-600 text-indigo-600">导入 JSON 试卷</button>
-        <button onclick="switchTab('tabManage')" id="btnTabManage" class="py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">已存试卷管理</button>
-        <button onclick="switchTab('tabAi')" id="btnTabAi" class="py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">AI 转换提示词 & 模板</button>
+      <div class="flex border-b border-slate-200 px-3 sm:px-6 bg-slate-50 text-xs sm:text-sm font-medium overflow-x-auto">
+        <button type="button" onclick="switchTab('tabImport')" id="btnTabImport" class="py-3 px-3 sm:px-4 border-b-2 border-indigo-600 text-indigo-600 shrink-0">导入 JSON 试卷</button>
+        <button type="button" onclick="switchTab('tabManage')" id="btnTabManage" class="py-3 px-3 sm:px-4 border-b-2 border-transparent text-slate-600 shrink-0">已存试卷管理</button>
+        <button type="button" onclick="switchTab('tabAi')" id="btnTabAi" class="py-3 px-3 sm:px-4 border-b-2 border-transparent text-slate-600 shrink-0">AI 提示词 & 模板</button>
       </div>
 
-      <div class="p-6 overflow-y-auto flex-1 space-y-4">
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
         <!-- Tab 1: 导入 -->
         <div id="tabImport" class="space-y-4">
-          <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-indigo-400 transition bg-slate-50">
-            <input type="file" id="jsonFileInput" accept=".json" class="hidden" onchange="handleFileUpload(event)" />
-            <label for="jsonFileInput" class="cursor-pointer flex flex-col items-center">
+          <!-- iOS Safari 兼容文件选择：直接点击透明覆盖的 input[type=file] 或原生按钮，不依赖 label 间接转发 -->
+          <div class="relative border-2 border-dashed border-slate-300 rounded-xl p-5 text-center active:border-indigo-500 bg-slate-50">
+            <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" onchange="handleFileUpload(event)"
+              class="absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" />
+            <div class="flex flex-col items-center pointer-events-none">
               <svg class="w-8 h-8 text-indigo-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-              <span class="text-sm font-medium text-indigo-600">点击选择本地 .json 试卷文件上传</span>
+              <span class="text-sm font-medium text-indigo-600">点此从手机“文件”选择 .json 试卷</span>
               <span class="text-xs text-slate-400 mt-1">支持单份试卷对象或试卷数组格式</span>
-            </label>
+            </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">或直接粘贴 JSON 试卷内容：</label>
-            <textarea id="jsonPasteInput" rows="7" placeholder='在此粘贴 JSON 内容，例如：{"title": "计算机网络测试", "questions": [...]}' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+            <label for="jsonPasteInput" class="block text-xs font-bold text-slate-700 mb-1.5">或直接粘贴 JSON 试卷内容：</label>
+            <textarea id="jsonPasteInput" rows="6" placeholder='在此粘贴 JSON 内容，例如：{"title": "计算机网络测试", "questions": [...]}' class="w-full rounded-xl border border-slate-300 p-3 font-mono focus:ring-indigo-500 focus:border-indigo-500"></textarea>
           </div>
 
           <div class="flex justify-end gap-2">
-            <button onclick="importFromTextarea()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+            <button type="button" onclick="importFromTextarea()" class="w-full sm:w-auto bg-indigo-600 active:bg-indigo-800 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
               确认导入试卷
             </button>
           </div>
@@ -213,7 +229,7 @@
             <div class="text-xs text-slate-600">
               导出所有题库为 <code class="bg-slate-200 px-1 rounded">questions.json</code> 放入 GitHub 仓库同级目录，可实现多端自动同步。
             </div>
-            <button onclick="exportAllPapers()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-lg shrink-0 transition">
+            <button type="button" onclick="exportAllPapers()" class="bg-slate-800 active:bg-slate-950 text-white text-xs font-medium px-3 py-2 rounded-lg shrink-0 transition">
               导出全部题库 (.json)
             </button>
           </div>
@@ -223,9 +239,9 @@
         <!-- Tab 3: AI 提示词与模板 -->
         <div id="tabAi" class="hidden space-y-4">
           <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-indigo-900">一键复制 AI 制卷提示词（发给任意大模型即可转换 Word/PDF 试卷）</span>
-              <button onclick="copyAiPrompt()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-900">一键复制 AI 制卷提示词</span>
+              <button type="button" onclick="copyAiPrompt()" class="bg-indigo-600 active:bg-indigo-800 text-white text-xs px-3 py-1.5 rounded-lg font-medium shrink-0 transition">
                 复制提示词
               </button>
             </div>
@@ -273,9 +289,9 @@
 }</pre>
           </div>
 
-          <div class="flex items-center justify-between pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
             <span class="text-xs text-slate-500">也可以下载标准示例 JSON 文件到本地修改：</span>
-            <button onclick="downloadTemplateJson()" class="border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-3.5 py-2 rounded-lg transition">
+            <button type="button" onclick="downloadTemplateJson()" class="border border-slate-300 active:bg-slate-100 text-slate-700 text-xs font-medium px-3.5 py-2 rounded-lg transition">
               下载示例模板 template.json
             </button>
           </div>
@@ -285,13 +301,17 @@
   </div>
 
   <!-- 图片放大预览灯箱 -->
-  <div id="lightboxModal" onclick="closeModal('lightboxModal')" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 cursor-zoom-out">
-    <img id="lightboxImg" src="" alt="放大预览" class="max-w-full max-h-[90vh] rounded-lg shadow-2xl object-contain" />
+  <div id="lightboxModal" onclick="closeModal('lightboxModal')" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <img id="lightboxImg" src="" alt="放大预览" class="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain" />
   </div>
 
   <script>
-    // 内置示例SVG图片（无需外链即可演示看图判断题）
-    const DEMO_SVG_1 = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    // 内置示例SVG图片（使用 Base64 编码确保 iOS Safari 100% 正常渲染）
+    function svgToBase64(svgStr) {
+      return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgStr)));
+    }
+
+    const DEMO_SVG_1 = svgToBase64(`
       <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
         <rect width="320" height="180" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
         <circle cx="160" cy="90" r="56" fill="#ffffff" stroke="#ef4444" stroke-width="12"/>
@@ -300,7 +320,7 @@
       </svg>
     `);
 
-    const DEMO_SVG_2 = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    const DEMO_SVG_2 = svgToBase64(`
       <svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180">
         <rect width="360" height="180" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
         <polygon points="180,25 90,145 270,145" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
@@ -381,12 +401,29 @@
     let mode = "practice"; // 'practice' | 'exam'
     let examSubmitted = false;
     let wrongOnly = false;
-    let progressMap = {}; // { [paperId]: { [qId]: { userAnswer, isChecked } } }
+    let progressMap = {};
     let pendingCloudPapers = null;
+
+    // 安全的本地存储读取与写入（兼容 iOS Safari 无痕模式配额限制）
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (e) {
+        // 忽略无痕模式下 localStorage 抛出的异常，保证内存状态可继续运行
+      }
+    }
 
     // 初始化
     function init() {
-      const savedPapers = localStorage.getItem(STORAGE_KEY_PAPERS);
+      const savedPapers = safeGetStorage(STORAGE_KEY_PAPERS);
       if (savedPapers) {
         try {
           papers = JSON.parse(savedPapers);
@@ -398,7 +435,7 @@
         papers = [DEFAULT_PAPER];
       }
 
-      const savedProgress = localStorage.getItem(STORAGE_KEY_PROGRESS);
+      const savedProgress = safeGetStorage(STORAGE_KEY_PROGRESS);
       if (savedProgress) {
         try {
           progressMap = JSON.parse(savedProgress);
@@ -407,7 +444,7 @@
         }
       }
 
-      const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE_ID);
+      const savedActive = safeGetStorage(STORAGE_KEY_ACTIVE_ID);
       activePaperId = papers.some(p => p.id === savedActive) ? savedActive : papers[0].id;
 
       renderPaperSelect();
@@ -416,9 +453,9 @@
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY_PAPERS, JSON.stringify(papers));
-      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
-      localStorage.setItem(STORAGE_KEY_ACTIVE_ID, activePaperId);
+      safeSetStorage(STORAGE_KEY_PAPERS, JSON.stringify(papers));
+      safeSetStorage(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
+      safeSetStorage(STORAGE_KEY_ACTIVE_ID, activePaperId);
     }
 
     function getActivePaper() {
@@ -444,7 +481,7 @@
           document.getElementById("cloudBanner").classList.remove("hidden");
         }
       } catch (e) {
-        // 本地 file:// 打开或无 questions.json 时静默忽略
+        // 静默忽略
       }
     }
 
@@ -458,7 +495,7 @@
     function mergePapers(incomingList) {
       incomingList.forEach((item, idx) => {
         if (!item || !Array.isArray(item.questions)) return;
-        const id = item.id || ("paper_" + Date.now() + "_" + idx);
+        const id = String(item.id || ("paper_" + Date.now() + "_" + idx));
         const normalized = {
           id,
           title: item.title || `未命名试卷 ${idx + 1}`,
@@ -468,7 +505,7 @@
             id: q.id !== undefined ? q.id : (qIdx + 1)
           }))
         };
-        const existIndex = papers.findIndex(p => p.id === id);
+        const existIndex = papers.findIndex(p => String(p.id) === id);
         if (existIndex >= 0) {
           papers[existIndex] = normalized;
         } else {
@@ -488,7 +525,7 @@
     function renderPaperSelect() {
       const select = document.getElementById("paperSelect");
       select.innerHTML = papers.map(p =>
-        `<option value="${escapeHtml(p.id)}" ${p.id === activePaperId ? "selected" : ""}>${escapeHtml(p.title)}</option>`
+        `<option value="${escapeHtml(p.id)}" ${String(p.id) === String(activePaperId) ? "selected" : ""}>${escapeHtml(p.title)}</option>`
       ).join("");
       select.onchange = (e) => {
         activePaperId = e.target.value;
@@ -514,11 +551,11 @@
         : "px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition";
 
       document.getElementById("mobilePracticeBtn").className = isPractice
-        ? "px-2.5 py-1 rounded bg-white text-indigo-600 shadow-sm"
-        : "px-2.5 py-1 rounded text-slate-600";
+        ? "px-3 py-1.5 rounded bg-white text-indigo-600 shadow-sm"
+        : "px-3 py-1.5 rounded text-slate-600";
       document.getElementById("mobileExamBtn").className = !isPractice
-        ? "px-2.5 py-1 rounded bg-white text-indigo-600 shadow-sm"
-        : "px-2.5 py-1 rounded text-slate-600";
+        ? "px-3 py-1.5 rounded bg-white text-indigo-600 shadow-sm"
+        : "px-3 py-1.5 rounded text-slate-600";
 
       document.getElementById("modeBadge").textContent = isPractice ? "练习模式" : "考试模式";
       renderAll();
@@ -528,8 +565,8 @@
       wrongOnly = !wrongOnly;
       const btn = document.getElementById("filterWrongBtn");
       btn.className = wrongOnly
-        ? "text-xs font-medium px-3 py-1.5 rounded-lg bg-rose-600 text-white transition"
-        : "text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition";
+        ? "text-xs font-medium px-3 py-2 rounded-lg bg-rose-600 text-white transition"
+        : "text-xs font-medium px-3 py-2 rounded-lg border border-slate-300 text-slate-700 active:bg-slate-100 transition";
       currentIndex = 0;
       renderAll();
     }
@@ -609,7 +646,7 @@
         const showJudge = mode === "practice" ? (rec && rec.isChecked) : examSubmitted;
 
         if (answered) done++;
-        let btnClass = "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+        let btnClass = "bg-slate-100 text-slate-700 border-slate-200 active:bg-slate-200";
 
         if (showJudge && answered) {
           const ok = evaluateAnswer(q, rec.userAnswer);
@@ -629,10 +666,10 @@
 
         const activeList = getFilteredQuestions();
         const currentQ = activeList[currentIndex];
-        const isCurrent = currentQ && currentQ.id === q.id;
+        const isCurrent = currentQ && String(currentQ.id) === String(q.id);
         const ring = isCurrent ? "ring-2 ring-offset-1 ring-slate-900 font-bold" : "";
 
-        return `<button onclick="jumpToQuestionId(${q.id})" class="h-9 rounded-lg border text-xs transition flex items-center justify-center ${btnClass} ${ring}">${idx + 1}</button>`;
+        return `<button type="button" onclick="jumpToQuestionByIndex(${idx})" class="h-10 rounded-lg border text-xs transition flex items-center justify-center ${btnClass} ${ring}">${idx + 1}</button>`;
       }).join("");
 
       document.getElementById("answerSheetGrid").innerHTML = sheetHtml;
@@ -642,18 +679,14 @@
       document.getElementById("mobileStats").textContent = `进度: ${done}/${total} · 对 ${correct}`;
     }
 
-    function jumpToQuestionId(qId) {
+    function jumpToQuestionByIndex(idx) {
       if (wrongOnly) {
         wrongOnly = false;
         document.getElementById("filterWrongBtn").className =
-          "text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition";
+          "text-xs font-medium px-3 py-2 rounded-lg border border-slate-300 text-slate-700 active:bg-slate-100 transition";
       }
-      const paper = getActivePaper();
-      const idx = paper.questions.findIndex(q => q.id === qId);
-      if (idx >= 0) {
-        currentIndex = idx;
-        renderAll();
-      }
+      currentIndex = idx;
+      renderAll();
     }
 
     function renderQuestionCard(list) {
@@ -662,14 +695,14 @@
         card.innerHTML = `
           <div class="my-auto text-center py-12 space-y-3">
             <div class="text-slate-400 text-sm">${wrongOnly ? "太棒了！当前试卷暂无错题记录。" : "当前试卷暂无题目，请导入题库。"}</div>
-            ${wrongOnly ? `<button onclick="toggleWrongOnly()" class="text-xs bg-indigo-600 text-white px-4 py-2 rounded-lg">返回全部题目</button>` : ""}
+            ${wrongOnly ? `<button type="button" onclick="toggleWrongOnly()" class="text-xs bg-indigo-600 text-white px-4 py-2 rounded-lg">返回全部题目</button>` : ""}
           </div>`;
         return;
       }
 
       const paper = getActivePaper();
       const q = list[currentIndex];
-      const globalIdx = paper.questions.findIndex(item => item.id === q.id) + 1;
+      const globalIdx = paper.questions.findIndex(item => String(item.id) === String(q.id)) + 1;
       const prog = getPaperProgress(paper.id);
       const rec = prog[q.id] || {};
       const showResult = mode === "practice" ? Boolean(rec.isChecked) : examSubmitted;
@@ -686,12 +719,12 @@
       // 图片区域
       const imageHtml = q.image ? `
         <div class="my-4 bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center">
-          <img src="${escapeHtml(q.image)}" alt="题目配图" onclick="openLightbox('${escapeHtml(q.image)}')"
-               class="max-h-64 rounded-lg object-contain cursor-zoom-in hover:opacity-95 transition" />
+          <img src="${escapeHtml(q.image)}" alt="题目配图" onclick="openCurrentImage()"
+               class="max-h-64 rounded-lg object-contain cursor-zoom-in" />
           <span class="text-[11px] text-slate-400 mt-1.5">点击图片可放大查看细节</span>
         </div>` : "";
 
-      // 交互作答区
+      // 交互作答区（全部使用 currentIndex 绑定事件，避免字符串/数字 ID 导致的语法报错）
       let inputAreaHtml = "";
       if (q.type === "single") {
         const letters = ["A", "B", "C", "D", "E", "F"];
@@ -699,7 +732,7 @@
           const letter = letters[idx] || String(idx + 1);
           const selected = rec.userAnswer === letter;
           const isRightOpt = String(q.answer).toUpperCase() === letter;
-          let style = "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40";
+          let style = "border-slate-200 active:border-indigo-500 active:bg-indigo-50";
           if (showResult) {
             if (isRightOpt) style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-medium";
             else if (selected && !isRightOpt) style = "border-rose-500 bg-rose-50 text-rose-900";
@@ -709,10 +742,10 @@
           }
 
           return `
-            <button onclick="selectSingle(${q.id}, '${letter}')" ${showResult ? "disabled" : ""}
+            <button type="button" onclick="selectSingle('${letter}')" ${showResult ? "disabled" : ""}
               class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${style}">
-              <span class="w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${selected || (showResult && isRightOpt) ? "border-current" : "border-slate-300 text-slate-500"}">${letter}</span>
-              <span class="text-sm leading-relaxed">${escapeHtml(opt)}</span>
+              <span class="w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 pointer-events-none ${selected || (showResult && isRightOpt) ? "border-current" : "border-slate-300 text-slate-500"}">${letter}</span>
+              <span class="text-sm leading-relaxed pointer-events-none">${escapeHtml(opt)}</span>
             </button>`;
         }).join("") + `</div>`;
       } else if (q.type === "multiple") {
@@ -724,7 +757,7 @@
           const letter = letters[idx] || String(idx + 1);
           const selected = userArr.includes(letter);
           const isRightOpt = rightArr.includes(letter);
-          let style = "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40";
+          let style = "border-slate-200 active:border-indigo-500 active:bg-indigo-50";
           if (showResult) {
             if (isRightOpt) style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-medium";
             else if (selected && !isRightOpt) style = "border-rose-500 bg-rose-50 text-rose-900";
@@ -734,17 +767,17 @@
           }
 
           return `
-            <button onclick="toggleMultiple(${q.id}, '${letter}')" ${showResult ? "disabled" : ""}
+            <button type="button" onclick="toggleMultiple('${letter}')" ${showResult ? "disabled" : ""}
               class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${style}">
-              <span class="w-6 h-6 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${selected || (showResult && isRightOpt) ? "border-current" : "border-slate-300 text-slate-500"}">${letter}</span>
-              <span class="text-sm leading-relaxed">${escapeHtml(opt)}</span>
+              <span class="w-6 h-6 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 pointer-events-none ${selected || (showResult && isRightOpt) ? "border-current" : "border-slate-300 text-slate-500"}">${letter}</span>
+              <span class="text-sm leading-relaxed pointer-events-none">${escapeHtml(opt)}</span>
             </button>`;
         }).join("") + `</div>`;
 
         if (!showResult && mode === "practice") {
           inputAreaHtml += `
             <div class="mt-4">
-              <button onclick="confirmPracticeAnswer(${q.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-xs">
+              <button type="button" onclick="confirmPracticeAnswer()" class="w-full sm:w-auto bg-indigo-600 active:bg-indigo-800 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition shadow-xs">
                 确认提交本题
               </button>
             </div>`;
@@ -757,7 +790,7 @@
         inputAreaHtml = `<div class="grid grid-cols-2 gap-3 mt-5">` + choices.map(ch => {
           const selected = rec.userAnswer === ch.val;
           const isRight = Boolean(q.answer) === ch.val;
-          let style = "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40";
+          let style = "border-slate-200 active:border-indigo-500 active:bg-indigo-50";
           if (showResult) {
             if (isRight) style = "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold";
             else if (selected && !isRight) style = "border-rose-500 bg-rose-50 text-rose-800 font-bold";
@@ -767,8 +800,8 @@
           }
 
           return `
-            <button onclick="selectJudge(${q.id}, ${ch.val})" ${showResult ? "disabled" : ""}
-              class="p-4 rounded-xl border text-center text-sm sm:text-base transition ${style}">
+            <button type="button" onclick="selectJudge(${ch.val})" ${showResult ? "disabled" : ""}
+              class="p-4 rounded-xl border text-center text-base transition ${style}">
               ${ch.label}
             </button>`;
         }).join("") + `</div>`;
@@ -782,17 +815,17 @@
             <div class="flex items-center gap-2.5">
               <span class="text-xs font-bold text-slate-500 shrink-0">第 ${idx + 1} 空：</span>
               <input type="text" value="${escapeHtml(val)}" ${showResult ? "disabled" : ""}
-                oninput="updateFillInput(${q.id}, ${idx}, this.value)"
-                onkeydown="if(event.key==='Enter' && mode==='practice') confirmPracticeAnswer(${q.id})"
+                oninput="updateFillInput(${idx}, this.value)"
+                onkeydown="if(event.key==='Enter' && mode==='practice') confirmPracticeAnswer()"
                 placeholder="请输入答案..."
-                class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-100" />
+                class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-100" />
             </div>`;
         }).join("") + `</div>`;
 
         if (!showResult && mode === "practice") {
           inputAreaHtml += `
             <div class="mt-4">
-              <button onclick="confirmPracticeAnswer(${q.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-xs">
+              <button type="button" onclick="confirmPracticeAnswer()" class="w-full sm:w-auto bg-indigo-600 active:bg-indigo-800 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition shadow-xs">
                 核对填空答案
               </button>
             </div>`;
@@ -810,7 +843,7 @@
 
         feedbackHtml = `
           <div class="mt-6 p-4 rounded-xl border ${isCorrect ? "bg-emerald-50/80 border-emerald-200" : "bg-rose-50/80 border-rose-200"} space-y-1.5">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-sm font-bold ${isCorrect ? "text-emerald-700" : "text-rose-700"}">
                 ${isCorrect ? "✓ 回答正确" : "✗ 回答错误"}
               </span>
@@ -827,7 +860,7 @@
               <span class="text-xs font-bold px-2.5 py-1 rounded-md border ${badge.color}">${badge.text}</span>
               <span class="text-xs text-slate-400 font-medium">第 ${globalIdx} / ${paper.questions.length} 题</span>
             </div>
-            ${rec.isChecked && mode === "practice" ? `<button onclick="resetSingleQuestion(${q.id})" class="text-xs text-slate-400 hover:text-indigo-600">重做本题</button>` : ""}
+            ${rec.isChecked && mode === "practice" ? `<button type="button" onclick="resetSingleQuestion()" class="text-xs text-slate-500 active:text-indigo-600 py-1 px-2">重做本题</button>` : ""}
           </div>
           <h3 class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${escapeHtml(q.question)}</h3>
           ${imageHtml}
@@ -837,11 +870,18 @@
       `;
     }
 
+    function getCurrentQuestion() {
+      const list = getFilteredQuestions();
+      return list[currentIndex];
+    }
+
     // 作答交互处理
-    function selectSingle(qId, letter) {
+    function selectSingle(letter) {
       const paper = getActivePaper();
+      const q = getCurrentQuestion();
+      if (!q) return;
       const prog = getPaperProgress(paper.id);
-      prog[qId] = {
+      prog[q.id] = {
         userAnswer: letter,
         isChecked: mode === "practice"
       };
@@ -849,10 +889,12 @@
       renderAll();
     }
 
-    function selectJudge(qId, val) {
+    function selectJudge(val) {
       const paper = getActivePaper();
+      const q = getCurrentQuestion();
+      if (!q) return;
       const prog = getPaperProgress(paper.id);
-      prog[qId] = {
+      prog[q.id] = {
         userAnswer: val,
         isChecked: mode === "practice"
       };
@@ -860,14 +902,16 @@
       renderAll();
     }
 
-    function toggleMultiple(qId, letter) {
+    function toggleMultiple(letter) {
       const paper = getActivePaper();
+      const q = getCurrentQuestion();
+      if (!q) return;
       const prog = getPaperProgress(paper.id);
-      const prev = Array.isArray(prog[qId]?.userAnswer) ? [...prog[qId].userAnswer] : [];
+      const prev = Array.isArray(prog[q.id]?.userAnswer) ? [...prog[q.id].userAnswer] : [];
       const idx = prev.indexOf(letter);
       if (idx >= 0) prev.splice(idx, 1);
       else prev.push(letter);
-      prog[qId] = {
+      prog[q.id] = {
         userAnswer: prev.sort(),
         isChecked: false
       };
@@ -875,12 +919,14 @@
       renderAll();
     }
 
-    function updateFillInput(qId, blankIdx, value) {
+    function updateFillInput(blankIdx, value) {
       const paper = getActivePaper();
+      const q = getCurrentQuestion();
+      if (!q) return;
       const prog = getPaperProgress(paper.id);
-      const prev = Array.isArray(prog[qId]?.userAnswer) ? [...prog[qId].userAnswer] : [];
+      const prev = Array.isArray(prog[q.id]?.userAnswer) ? [...prog[q.id].userAnswer] : [];
       prev[blankIdx] = value;
-      prog[qId] = {
+      prog[q.id] = {
         userAnswer: prev,
         isChecked: false
       };
@@ -888,19 +934,23 @@
       renderStatsAndSheet();
     }
 
-    function confirmPracticeAnswer(qId) {
+    function confirmPracticeAnswer() {
       const paper = getActivePaper();
+      const q = getCurrentQuestion();
+      if (!q) return;
       const prog = getPaperProgress(paper.id);
-      if (!prog[qId]) prog[qId] = { userAnswer: [] };
-      prog[qId].isChecked = true;
+      if (!prog[q.id]) prog[q.id] = { userAnswer: [] };
+      prog[q.id].isChecked = true;
       saveState();
       renderAll();
     }
 
-    function resetSingleQuestion(qId) {
+    function resetSingleQuestion() {
       const paper = getActivePaper();
+      const q = getCurrentQuestion();
+      if (!q) return;
       const prog = getPaperProgress(paper.id);
-      delete prog[qId];
+      delete prog[q.id];
       saveState();
       renderAll();
     }
@@ -978,9 +1028,12 @@
       document.getElementById(id).classList.add("hidden");
     }
 
-    function openLightbox(src) {
-      document.getElementById("lightboxImg").src = src;
-      openModal("lightboxModal");
+    function openCurrentImage() {
+      const q = getCurrentQuestion();
+      if (q && q.image) {
+        document.getElementById("lightboxImg").src = q.image;
+        openModal("lightboxModal");
+      }
     }
 
     function switchTab(tabId) {
@@ -990,15 +1043,14 @@
       const map = { tabImport: "btnTabImport", tabManage: "btnTabManage", tabAi: "btnTabAi" };
       Object.entries(map).forEach(([tId, btnId]) => {
         document.getElementById(btnId).className = tId === tabId
-          ? "py-3 px-4 border-b-2 border-indigo-600 text-indigo-600"
-          : "py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900";
+          ? "py-3 px-3 sm:px-4 border-b-2 border-indigo-600 text-indigo-600 shrink-0"
+          : "py-3 px-3 sm:px-4 border-b-2 border-transparent text-slate-600 shrink-0";
       });
       if (tabId === "tabManage") renderManageList();
     }
 
     function parseAndImportJson(rawText) {
       try {
-        // 清理可能存在的 markdown 代码块包裹
         const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
         const data = JSON.parse(cleaned);
         const list = Array.isArray(data) ? data : (data.questions ? [data] : []);
@@ -1010,8 +1062,7 @@
         closeModal("importModal");
         alert(`成功导入 ${list.length} 套试卷！`);
       } catch (e) {
-        alert("JSON 解析失败，请检查格式是否正确：
-" + e.message);
+        alert("JSON 解析失败，请检查格式是否正确：\n" + e.message);
       }
     }
 
@@ -1038,22 +1089,22 @@
 
     function renderManageList() {
       const container = document.getElementById("paperManageList");
-      container.innerHTML = papers.map(p => `
+      container.innerHTML = papers.map((p, idx) => `
         <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white">
           <div class="min-w-0 pr-3">
             <div class="font-semibold text-sm text-slate-800 truncate">${escapeHtml(p.title)}</div>
-            <div class="text-xs text-slate-400">共 ${p.questions.length} 题 · ID: ${escapeHtml(p.id)}</div>
+            <div class="text-xs text-slate-400">共 ${p.questions.length} 题</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button onclick="renamePaper('${escapeHtml(p.id)}')" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">重命名</button>
-            ${papers.length > 1 ? `<button onclick="deletePaper('${escapeHtml(p.id)}')" class="text-xs px-2.5 py-1.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50">删除</button>` : ""}
+            <button type="button" onclick="renamePaperByIndex(${idx})" class="text-xs px-2.5 py-2 rounded border border-slate-300 text-slate-600 active:bg-slate-100">重命名</button>
+            ${papers.length > 1 ? `<button type="button" onclick="deletePaperByIndex(${idx})" class="text-xs px-2.5 py-2 rounded border border-rose-200 text-rose-600 active:bg-rose-100">删除</button>` : ""}
           </div>
         </div>
       `).join("");
     }
 
-    function renamePaper(id) {
-      const p = papers.find(item => item.id === id);
+    function renamePaperByIndex(idx) {
+      const p = papers[idx];
       if (!p) return;
       const newName = prompt("请输入新的试卷名称：", p.title);
       if (newName && newName.trim()) {
@@ -1065,11 +1116,14 @@
       }
     }
 
-    function deletePaper(id) {
+    function deletePaperByIndex(idx) {
+      const p = papers[idx];
+      if (!p) return;
       if (!confirm("确定删除该试卷及其做题记录吗？")) return;
-      papers = papers.filter(p => p.id !== id);
-      delete progressMap[id];
-      if (activePaperId === id) activePaperId = papers[0].id;
+      const removedId = p.id;
+      papers.splice(idx, 1);
+      delete progressMap[removedId];
+      if (String(activePaperId) === String(removedId)) activePaperId = papers[0].id;
       saveState();
       renderPaperSelect();
       renderManageList();
@@ -1091,15 +1145,38 @@
       const a = document.createElement("a");
       a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function copyAiPrompt() {
       const text = document.getElementById("aiPromptText").textContent;
-      navigator.clipboard.writeText(text).then(() => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          alert("AI 转换提示词已复制到剪贴板！");
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
         alert("AI 转换提示词已复制到剪贴板！");
-      });
+      } catch (e) {
+        alert("请长按上方代码框手动全选复制。");
+      }
+      document.body.removeChild(ta);
     }
 
     function escapeHtml(str) {
